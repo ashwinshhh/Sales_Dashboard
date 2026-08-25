@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voyx Admin | BOM Sales Dashboard</title>
+  <meta name="description" content="Voyx Executive Sales Dashboard integrated with Supabase RPC API for sales performance tracking, daily leaderboards, top destinations, and monthly summaries.">
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js for smooth data visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="main-header">
+      <div class="header-left">
+        <div class="brand-logo" id="brandLogo">
+          <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 10L18 34L24 22L14 10H6Z" fill="#FF5722"/>
+            <path d="M22 10L34 34H26L18 18L22 10Z" fill="#FF7A50"/>
+          </svg>
+          <span class="logo-text">Voyx</span>
+        </div>
+
+        <div class="location-badge">
+          <i data-lucide="map-pin" class="icon-sm"></i>
+          <select id="locationSelect" class="location-select" aria-label="Select Airport Hub">
+            <option value="BOM" selected>Mumbai Airport (BOM)</option>
+            <option value="DEL">Delhi Airport (DEL)</option>
+            <option value="BLR">Bengaluru Airport (BLR)</option>
+            <option value="HYD">Hyderabad Airport (HYD)</option>
+            <option value="CCU">Kolkata Airport (CCU)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Date Selector Badge -->
+        <div class="date-badge-container">
+          <input type="date" id="datePickerInput" value="2026-06-30" class="date-picker-hidden">
+          <button id="dateDisplayBtn" class="date-pill-btn" aria-label="Select Dashboard Date">
+            <i data-lucide="calendar" class="icon-sm"></i>
+            <span id="dateDisplayLabel">30 Jun 2026</span>
+            <i data-lucide="chevron-down" class="icon-xs"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+          <button class="nav-tab active" id="tabDashboard">
+            <i data-lucide="layout-dashboard" class="icon-sm"></i>
+            <span>Dashboard</span>
+          </button>
+          <button class="nav-tab" id="tabWallet">
+            <i data-lucide="wallet" class="icon-sm"></i>
+            <span>Wallet Summary</span>
+          </button>
+        </nav>
+
+        <!-- CSV Download Button -->
+        <button id="downloadCsvBtn" class="btn-download" title="Export Leaderboard & Summary to CSV">
+          <i data-lucide="download" class="icon-sm"></i>
+          <span>Download CSV</span>
+        </button>
+
+        <!-- Admin Logout -->
+        <div class="user-meta">
+          <span class="user-name">Voyx Admin</span>
+          <button id="logoutBtn" class="link-logout">
+            Logout <i data-lucide="log-out" class="icon-xs"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- API CONNECTION BANNER -->
+    <div id="apiStatusBanner" class="api-banner">
+      <div class="banner-content">
+        <span class="status-indicator connected" id="statusDot"></span>
+        <span id="apiStatusText" class="banner-text">Connected to Supabase RPC (<code>get_sale_dashboard</code>)</span>
+      </div>
+      <div class="banner-actions">
+        <button id="apiInspectorToggle" class="btn-text-sm">
+          <i data-lucide="code-2" class="icon-xs"></i> Inspect API & Params
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="dashboard-main">
+
+      <!-- TOP METRICS GRID (4 CARDS) -->
+      <section class="kpi-grid" aria-label="Key Performance Indicators">
+        
+        <!-- CARD 1: TODAY PERFORMANCE (Dark Accent) -->
+        <div class="kpi-card dark-card">
+          <div class="kpi-header">
+            <span class="kpi-title uppercase">TODAY PERFORMANCE</span>
+            <div class="kpi-badge pulse">LIVE</div>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-main-stat">
+              <span class="stat-number" id="kpiTodayOrders">21</span>
+              <span class="stat-unit">Orders</span>
+            </div>
+            <div class="kpi-sub-stat">
+              <span class="currency-symbol">₹</span><span id="kpiTodayRevenue">16.76K</span> <span class="sub-label">Revenue</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: JUNE MTD -->
+        <div class="kpi-card white-card">
+          <div class="kpi-icon-wrapper orange-icon">
+            <i data-lucide="bar-chart-3" class="icon-md"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-title uppercase" id="kpiMtdTitle">JUNE MTD</span>
+            <div class="kpi-main-stat">
+              <span class="stat-number" id="kpiMtdOrders">1024</span>
+            </div>
+            <div class="kpi-sub-stat">
+              <span class="currency-symbol">₹</span><span id="kpiMtdRevenue">907.51K</span> <span class="sub-label">Revenue</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 3: PREV MONTH (SAME DAY) -->
+        <div class="kpi-card white-card">
+          <div class="kpi-icon-wrapper grey-icon">
+            <i data-lucide="history" class="icon-md"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-title uppercase">PREV MONTH (SAME DAY)</span>
+            <div class="kpi-main-stat">
+              <span class="stat-number" id="kpiPrevSameDayOrders">921</span>
+            </div>
+            <div class="kpi-sub-stat">
+              <span class="currency-symbol">₹</span><span id="kpiPrevSameDayRevenue">777.31K</span> <span class="sub-label">Revenue</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 4: PREV MONTH TOTAL -->
+        <div class="kpi-card white-card">
+          <div class="kpi-icon-wrapper grey-icon">
+            <i data-lucide="calendar-check-2" class="icon-md"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-title uppercase">PREV MONTH</span>
+            <div class="kpi-main-stat">
+              <span class="stat-number" id="kpiPrevMonthOrders">964</span>
+            </div>
+            <div class="kpi-sub-stat">
+              <span class="currency-symbol">₹</span><span id="kpiPrevMonthRevenue">818.90K</span> <span class="sub-label">Revenue</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- MIDDLE SECTION: DAILY LEADERBOARD & TOP DESTINATIONS -->
+      <section class="middle-section">
+        
+        <!-- LEFT: DAILY LEADERBOARD TABLE -->
+        <div class="card-container leaderboard-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i data-lucide="bar-chart-2" class="icon-sm orange-text"></i>
+              <h2 class="card-title">DAILY LEADERBOARD</h2>
+            </div>
+            <div class="card-header-actions">
+              <div class="search-box">
+                <i data-lucide="search" class="icon-xs"></i>
+                <input type="text" id="leaderboardSearch" placeholder="Search sales rep..." aria-label="Search Sales Representative">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="leaderboardTable">
+              <thead>
+                <tr>
+                  <th class="col-rank">#</th>
+                  <th class="col-rep">SALES_R</th>
+                  <th class="col-day">#DAY</th>
+                  <th class="col-mtd">#MTD</th>
+                  <th class="col-rev">MTD REV</th>
+                  <th class="col-arpu">ARPU</th>
+                  <th class="col-target">TARGET</th>
+                  <th class="col-pv">#PV_MONTH</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody">
+                <!-- Rows injected dynamically by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RIGHT: TOP DESTINATIONS DARK CARD -->
+        <div class="card-container destinations-card dark-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i data-lucide="globe" class="icon-sm"></i>
+              <h2 class="card-title text-white">TOP DESTINATIONS</h2>
+            </div>
+            <span class="badge-total" id="destinationsTotal">809 Total</span>
+          </div>
+          
+          <div class="destinations-list" id="destinationsList">
+            <!-- Items injected dynamically by JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- BOTTOM SECTION: CHARTS -->
+      <section class="charts-section">
+        
+        <!-- DAILY SUMMARY CHART -->
+        <div class="card-container chart-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i data-lucide="trending-up" class="icon-sm orange-text"></i>
+              <h2 class="card-title">DAILY SUMMARY</h2>
+            </div>
+            <span class="chart-subtitle">Daily Order Volume</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="dailySummaryChart"></canvas>
+          </div>
+        </div>
+
+        <!-- MONTHLY SUMMARY CHART -->
+        <div class="card-container chart-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i data-lucide="area-chart" class="icon-sm orange-text"></i>
+              <h2 class="card-title">MONTHLY SUMMARY</h2>
+            </div>
+            <span class="chart-subtitle">Cumulative Monthly Growth</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="monthlySummaryChart"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- API INSPECTOR / CONFIG MODAL -->
+  <div id="apiModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i data-lucide="database" class="icon-sm"></i> Supabase API Integration Inspector</h3>
+        <button id="closeApiModalBtn" class="btn-icon"><i data-lucide="x" class="icon-sm"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>RPC Endpoint URL:</label>
+<input type="text" id="apiEndpointInput" class="input-code" value="https://dyjaslztzzhsugknovhi.supabase.co/rest/v1/rpc/get_sale_dashboard" readonly>        </div>
+        <div class="form-group">
+          <label>API Key / JWT Bearer Token:</label>
+  <input type="text" id="apiKeyInput" class="input-code" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5amFzbHp0enpoc3Vna25vdmhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzNTkyMDcsImV4cCI6MjA5NzkzNTIwN30.VGiCb6xDaVhHSQng-sjiy-NJGiSKlRIT7V4XcMxRpSQ">        </div>
+        <div class="form-group">
+          <label>RPC Payload JSON Parameters (Edit to test custom RPC params):</label>
+          <textarea id="apiPayloadInput" class="input-code-area" rows="4">{
+  "airport_code": "BOM",
+  "date": "2026-06-30"
+}</textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnFetchApi" class="btn-primary">
+            <i data-lucide="refresh-cw" class="icon-xs"></i> Execute Supabase RPC Call
+          </button>
+          <button id="btnToggleDataSource" class="btn-secondary">
+            Switch Data Source (<span id="currentSourceLabel">Reference Mock</span>)
+          </button>
+        </div>
+
+        <div class="response-preview">
+          <label>Last API Response Log:</label>
+          <pre id="apiLogOutput" class="code-log">Waiting for API request...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
